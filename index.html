@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Neuro Match 🧠</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    body {
+        min-height: 100vh;
+        font-family: Arial, Helvetica, sans-serif;
+        background:
+            radial-gradient(circle at top, #263b73, #10152e 60%, #080b19);
+        color: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+    }
+
+    .game-container {
+        width: min(700px, 100%);
+        text-align: center;
+    }
+
+    h1 {
+        font-size: clamp(32px, 7vw, 55px);
+        margin-bottom: 5px;
+        text-shadow: 0 4px 15px rgba(0,0,0,.5);
+    }
+
+    .subtitle {
+        color: #cbd5ff;
+        margin-bottom: 20px;
+        font-size: 16px;
+    }
+
+    .info {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+
+    .info-box {
+        background: rgba(255,255,255,.1);
+        border: 1px solid rgba(255,255,255,.15);
+        border-radius: 15px;
+        padding: 12px;
+        backdrop-filter: blur(8px);
+    }
+
+    .info-title {
+        font-size: 12px;
+        color: #bfc8ed;
+        text-transform: uppercase;
+    }
+
+    .info-value {
+        font-size: 25px;
+        font-weight: bold;
+        margin-top: 3px;
+    }
+
+    #board {
+        width: min(92vw, 600px);
+        height: min(92vw, 600px);
+        margin: auto;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        grid-template-rows: repeat(8, 1fr);
+        gap: 5px;
+        padding: 7px;
+        background: rgba(0,0,0,.35);
+        border-radius: 20px;
+        box-shadow:
+            0 15px 40px rgba(0,0,0,.4),
+            inset 0 0 20px rgba(255,255,255,.05);
+    }
+
+    .tile {
+        border: none;
+        border-radius: 13px;
+        cursor: pointer;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: clamp(22px, 6vw, 42px);
+        background: #20284a;
+        box-shadow:
+            inset 0 -4px 0 rgba(0,0,0,.2),
+            0 3px 6px rgba(0,0,0,.25);
+        transition: transform .15s, filter .15s;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .tile:hover {
+        transform: scale(1.05);
+        filter: brightness(1.2);
+    }
+
+    .tile.selected {
+        transform: scale(1.1);
+        box-shadow:
+            0 0 0 4px white,
+            0 0 20px rgba(255,255,255,.8);
+        z-index: 2;
+    }
+
+    .tile.matched {
+        animation: disappear .3s forwards;
+    }
+
+    @keyframes disappear {
+        0% {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        50% {
+            transform: scale(1.25);
+            opacity: .8;
+        }
+
+        100% {
+            transform: scale(0);
+            opacity: 0;
+        }
+    }
+
+    .tile.falling {
+        animation: fall .25s;
+    }
+
+    @keyframes fall {
+        from {
+            transform: translateY(-40px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    .controls {
+        margin-top: 18px;
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    button.control {
+        border: none;
+        padding: 13px 25px;
+        border-radius: 14px;
+        background: #ffffff;
+        color: #17203f;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: transform .15s, background .15s;
+    }
+
+    button.control:hover {
+        transform: translateY(-2px);
+        background: #dfe6ff;
+    }
+
+    .message {
+        min-height: 30px;
+        margin-top: 15px;
+        font-size: 18px;
+        font-weight: bold;
+        color: #dce4ff;
+    }
+
+    .legend {
+        margin-top: 20px;
+        background: rgba(255,255,255,.07);
+        border-radius: 15px;
+        padding: 15px;
+        text-align: left;
+    }
+
+    .legend h2 {
+        text-align: center;
+        margin-bottom: 10px;
+        font-size: 18px;
+    }
+
+    .legend-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px 15px;
+    }
+
+    .legend-item {
+        font-size: 13px;
+        color: #dce2ff;
+    }
+
+    .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(5,8,20,.8);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 10;
+        padding: 20px;
+    }
+
+    .overlay.show {
+        display: flex;
+    }
+
+    .game-over {
+        background: #182044;
+        border: 1px solid rgba(255,255,255,.2);
+        border-radius: 25px;
+        padding: 35px;
+        width: min(400px, 90%);
+        box-shadow: 0 20px 60px rgba(0,0,0,.6);
+    }
+
+    .game-over h2 {
+        font-size: 35px;
+        margin-bottom: 15px;
+    }
+
+    .final-score {
+        font-size: 25px;
+        margin: 15px 0 25px;
+    }
+
+    @media(max-width:500px) {
+
+        body {
+            padding: 10px;
+        }
+
+        #board {
+            gap: 3px;
+            padding: 5px;
+            border-radius: 15px;
+        }
+
+        .tile {
+            border-radius: 8px;
+        }
+
+        .info-value {
+            font-size: 20px;
+        }
+
+        .legend-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="game-container">
+
+    <h1>🧠 Neuro Match</h1>
+
+    <div class="subtitle">
+        Combine 3 ou mais estruturas de neuroanatomia iguais!
+    </div>
+
+    <div class="info">
+
+        <div class="info-box">
+            <div class="info-title">Pontuação</div>
+            <div class="info-value" id="score">0</div>
+        </div>
+
+        <div class="info-box">
+            <div class="info-title">Movimentos</div>
+            <div class="info-value" id="moves">0</div>
+        </div>
+
+        <div class="info-box">
+            <div class="info-title">Combo</div>
+            <div class="info-value" id="combo">x1</div>
+        </div>
+
+    </div>
+
+    <div id="board"></div>
+
+    <div class="message" id="message">
+        Selecione uma peça para começar!
+    </div>
+
+    <div class="controls">
+        <button class="control" onclick="restartGame()">
+            🔄 Reiniciar
+        </button>
+
+        <button class="control" onclick="showHint()">
+            💡 Dica
+        </button>
+    </div>
+
+    <div class="legend">
+
+        <h2>🔬 Estruturas do jogo</h2>
+
+        <div class="legend-grid">
+
+            <div class="legend-item">🧠 Encéfalo</div>
+            <div class="legend-item">🧬 Neurônio</div>
+
+            <div class="legend-item">🩸 Artéria cerebral</div>
+            <div class="legend-item">🌀 Hipocampo</div>
+
+            <div class="legend-item">⚪ Tálamo</div>
+            <div class="legend-item">🟣 Núcleo caudado</div>
+
+            <div class="legend-item">🔵 Putâmen</div>
+            <div class="legend-item">🟢 Globo pálido</div>
+
+            <div class="legend-item">🟡 Cerebelo</div>
+            <div class="legend-item">🔴 Tronco encefálico</div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div class="overlay" id="overlay">
+
+    <div class="game-over">
+
+        <h2 id="endTitle">🧠 Fim de jogo!</h2>
+
+        <p id="endMessage">
+            Você ficou sem movimentos possíveis.
+        </p>
+
+        <div class="final-score">
+            Pontuação: <strong id="finalScore">0</strong>
+        </div>
+
+        <button class="control" onclick="restartGame()">
+            🔄 Jogar novamente
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+
+/* =========================================================
+   CONFIGURAÇÕES
+========================================================= */
+
+const SIZE = 8;
+
+const symbols = [
+    "🧠",
+    "🧬",
+    "🩸",
+    "🌀",
+    "⚪",
+    "🟣",
+    "🔵",
+    "🟢",
+    "🟡",
+    "🔴"
+];
+
+let board = [];
+
+let selected = null;
+
+let score = 0;
+
+let moves = 0;
+
+let combo = 1;
+
+let busy = false;
+
+
+/* =========================================================
+   INICIAR JOGO
+========================================================= */
+
+function restartGame() {
+
+    score = 0;
+    moves = 0;
+    combo = 1;
+    selected = null;
+    busy = false;
+
+    document.getElementById("score").textContent = score;
+    document.getElementById("moves").textContent = moves;
+    document.getElementById("combo").textContent = "x1";
+
+    document.getElementById("overlay").classList.remove("show");
+
+    createBoard();
+
+    document.getElementById("message").textContent =
+        "Selecione uma peça para começar!";
+
+}
+
+
+/* =========================================================
+   CRIAR TABULEIRO
+========================================================= */
+
+function createBoard() {
+
+    board = [];
+
+    for (let row = 0; row < SIZE; row++) {
+
+        board[row] = [];
+
+        for (let col = 0; col < SIZE; col++) {
+
+            let symbol;
+
+            do {
+
+                symbol =
+                    Math.floor(Math.random() * symbols.length);
+
+            } while (
+                createsInitialMatch(row, col, symbol)
+            );
+
+            board[row][col] = symbol;
+
+        }
+
+    }
+
+    renderBoard();
+}
+
+
+/* =========================================================
+   EVITAR COMBINAÇÕES NO TABULEIRO INICIAL
+========================================================= */
+
+function createsInitialMatch(row, col, symbol) {
+
+    if (
+        col >= 2 &&
+        board[row][col - 1] === symbol &&
+        board[row][col - 2] === symbol
+    ) {
+        return true;
+    }
+
+    if (
+        row >= 2 &&
+        board[row - 1][col] === symbol &&
+        board[row - 2][col] === symbol
+    ) {
+        return true;
+    }
+
+    return false;
+}
+
+
+/* =========================================================
+   DESENHAR TABULEIRO
+========================================================= */
+
+function renderBoard() {
+
+    const boardElement =
+        document.getElementById("board");
+
+    boardElement.innerHTML = "";
+
+    for (let row = 0; row < SIZE; row++) {
+
+        for (let col = 0; col < SIZE; col++) {
+
+            const tile =
+                document.createElement("button");
+
+            tile.className = "tile";
+
+            tile.textContent =
+                symbols[board[row][col]];
+
+            tile.dataset.row = row;
+            tile.dataset.col = col;
+
+            tile.setAttribute(
+                "aria-label",
+                "Peça de neuroanatomia"
+            );
+
+            tile.addEventListener(
+                "click",
+                () => selectTile(row, col)
+            );
+
+            boardElement.appendChild(tile);
+        }
+    }
+
+}
+
+
+/* =========================================================
+   SELECIONAR PEÇA
+========================================================= */
+
+function selectTile(row, col) {
+
+    if (busy) return;
+
+    const tiles =
+        document.querySelectorAll(".tile");
+
+    const index =
+        row * SIZE + col;
+
+    if (selected === null) {
+
+        selected = { row, col };
+
+        tiles[index].classList.add("selected");
+
+        document.getElementById("message").textContent =
+            "Agora escolha uma peça vizinha.";
+
+        return;
+    }
+
+
+    if (
+        selected.row === row &&
+        selected.col === col
+    ) {
+
+        tiles[index].classList.remove("selected");
+
+        selected = null;
+
+        return;
+    }
+
+
+    if (
+        !isAdjacent(selected.row, selected.col, row, col)
+    ) {
+
+        document.getElementById("message").textContent =
+            "Você só pode trocar peças vizinhas!";
+
+        return;
+    }
+
+
+    swapTiles(
+        selected.row,
+        selected.col,
+        row,
+        col
+    );
+
+}
+
+
+/* =========================================================
+   VERIFICAR VIZINHANÇA
+========================================================= */
+
+function isAdjacent(r1, c1, r2, c2) {
+
+    const distance =
+        Math.abs(r1 - r2) +
+        Math.abs(c1 - c2);
+
+    return distance === 1;
+}
+
+
+/* =========================================================
+   TROCAR PEÇAS
+========================================================= */
+
+async function swapTiles(r1, c1, r2, c2) {
+
+    busy = true;
+
+    const temp =
+        board[r1][c1];
+
+    board[r1][c1] =
+        board[r2][c2];
+
+    board[r2][c2] =
+        temp;
+
+    selected = null;
+
+    renderBoard();
+
+    await sleep(200);
+
+    let matches = findMatches();
+
+    /*
+       Se a troca não formar nenhuma combinação,
+       desfazemos o movimento.
+    */
+
+    if (matches.length === 0) {
+
+        const temp =
+            board[r1][c1];
+
+        board[r1][c1] =
+            board[r2][c2];
+
+        board[r2][c2] =
+            temp;
+
+        renderBoard();
+
+        document.getElementById("message").textContent =
+            "Essa troca não formou uma combinação.";
+
+        busy = false;
+
+        return;
+    }
+
+    moves++;
+
+    document.getElementById("moves").textContent =
+        moves;
+
+    combo = 1;
+
+    await processMatches();
+
+    busy = false;
+
+    checkGameOver();
+}
+
+
+/* =========================================================
+   ENCONTRAR COMBINAÇÕES
+========================================================= */
+
+function findMatches() {
+
+    const matched = new Set();
+
+
+    /*
+       HORIZONTAL
+    */
+
+    for (let row = 0; row < SIZE; row++) {
+
+        let start = 0;
+
+        while (start < SIZE) {
+
+            let end = start + 1;
+
+            while (
+                end < SIZE &&
+                board[row][end] === board[row][start]
+            ) {
+                end++;
+            }
+
+            if (end - start >= 3) {
+
+                for (let col = start; col < end; col++) {
+
+                    matched.add(
+                        `${row},${col}`
+                    );
+
+                }
+
+            }
+
+            start = end;
+        }
+    }
+
+
+    /*
+       VERTICAL
+    */
+
+    for (let col = 0; col < SIZE; col++) {
+
+        let start = 0;
+
+        while (start < SIZE) {
+
+            let end = start + 1;
+
+            while (
+                end < SIZE &&
+                board[end][col] === board[start][col]
+            ) {
+                end++;
+            }
+
+            if (end - start >= 3) {
+
+                for (let row = start; row < end; row++) {
+
+                    matched.add(
+                        `${row},${col}`
+                    );
+
+                }
+
+            }
+
+            start = end;
+        }
+    }
+
+
+    return [...matched];
+
+}
+
+
+/* =========================================================
+   PROCESSAR COMBINAÇÕES
+========================================================= */
+
+async function processMatches() {
+
+    while (true) {
+
+        const matches =
+            findMatches();
+
+        if (matches.length === 0) {
+            break;
+        }
+
+
+        document.getElementById("message").textContent =
+            combo > 1
+                ? `🔥 COMBO x${combo}!`
+                : "🧠 Combinação encontrada!";
+
+
+        /*
+           Pontuação
+        */
+
+        score +=
+            matches.length *
+            10 *
+            combo;
+
+        document.getElementById("score").textContent =
+            score;
+
+
+        /*
+           Marcar visualmente
+        */
+
+        const tiles =
+            document.querySelectorAll(".tile");
+
+        matches.forEach(position => {
+
+            const [row, col] =
+                position.split(",").map(Number);
+
+            const index =
+                row * SIZE + col;
+
+            if (tiles[index]) {
+
+                tiles[index].classList.add(
+                    "matched"
+                );
+
+            }
+
+        });
+
+
+        await sleep(300);
+
+
+        /*
+           Remover peças
+        */
+
+        matches.forEach(position => {
+
+            const [row, col] =
+                position.split(",").map(Number);
+
+            board[row][col] = null;
+
+        });
+
+
+        /*
+           Fazer as peças caírem
+        */
+
+        collapseBoard();
+
+
+        /*
+           Criar novas peças
+        */
+
+        fillBoard();
+
+
+        renderBoard();
+
+        await sleep(250);
+
+        combo++;
+
+        document.getElementById("combo").textContent =
+            "x" + combo;
+
+    }
+
+}
+
+
+/* =========================================================
+   FAZER PEÇAS CAÍREM
+========================================================= */
+
+function collapseBoard() {
+
+    for (let col = 0; col < SIZE; col++) {
+
+        let writeRow = SIZE - 1;
+
+        for (
+            let row = SIZE - 1;
+            row >= 0;
+            row--
+        ) {
+
+            if (board[row][col] !== null) {
+
+                board[writeRow][col] =
+                    board[row][col];
+
+                writeRow--;
+
+            }
+        }
+
+        while (writeRow >= 0) {
+
+            board[writeRow][col] = null;
+
+            writeRow--;
+
+        }
+
+    }
+
+}
+
+
+/* =========================================================
+   PREENCHER TABULEIRO
+========================================================= */
+
+function fillBoard() {
+
+    for (let row = 0; row < SIZE; row++) {
+
+        for (let col = 0; col < SIZE; col++) {
+
+            if (board[row][col] === null) {
+
+                board[row][col] =
+                    Math.floor(
+                        Math.random() *
+                        symbols.length
+                    );
+
+            }
+
+        }
+
+    }
+
+}
+
+
+/* =========================================================
+   VERIFICAR SE EXISTE ALGUM MOVIMENTO
+========================================================= */
+
+function hasPossibleMove() {
+
+    for (let row = 0; row < SIZE; row++) {
+
+        for (let col = 0; col < SIZE; col++) {
+
+
+            /*
+               Testar troca horizontal
+            */
+
+            if (col < SIZE - 1) {
+
+                swap(row, col, row, col + 1);
+
+                if (findMatches().length > 0) {
+
+                    swap(row, col, row, col + 1);
+
+                    return true;
+                }
+
+                swap(row, col, row, col + 1);
+            }
+
+
+            /*
+               Testar troca vertical
+            */
+
+            if (row < SIZE - 1) {
+
+                swap(row, col, row + 1, col);
+
+                if (findMatches().length > 0) {
+
+                    swap(row, col, row + 1, col);
+
+                    return true;
+                }
+
+                swap(row, col, row + 1, col);
+            }
+
+        }
+    }
+
+    return false;
+}
+
+
+/* =========================================================
+   TROCA INTERNA
+========================================================= */
+
+function swap(r1, c1, r2, c2) {
+
+    const temp =
+        board[r1][c1];
+
+    board[r1][c1] =
+        board[r2][c2];
+
+    board[r2][c2] =
+        temp;
+}
+
+
+/* =========================================================
+   DICA
+========================================================= */
+
+function showHint() {
+
+    for (let row = 0; row < SIZE; row++) {
+
+        for (let col = 0; col < SIZE; col++) {
+
+
+            if (col < SIZE - 1) {
+
+                swap(row, col, row, col + 1);
+
+                if (findMatches().length > 0) {
+
+                    swap(row, col, row, col + 1);
+
+                    highlightHint(
+                        row,
+                        col,
+                        row,
+                        col + 1
+                    );
+
+                    return;
+                }
+
+                swap(row, col, row, col + 1);
+            }
+
+
+            if (row < SIZE - 1) {
+
+                swap(row, col, row + 1, col);
+
+                if (findMatches().length > 0) {
+
+                    swap(row, col, row + 1, col);
+
+                    highlightHint(
+                        row,
+                        col,
+                        row + 1,
+                        col
+                    );
+
+                    return;
+                }
+
+                swap(row, col, row + 1, col);
+            }
+
+        }
+    }
+
+    document.getElementById("message").textContent =
+        "😮 Não encontrei nenhum movimento!";
+
+}
+
+
+function highlightHint(r1, c1, r2, c2) {
+
+    const tiles =
+        document.querySelectorAll(".tile");
+
+    const index1 =
+        r1 * SIZE + c1;
+
+    const index2 =
+        r2 * SIZE + c2;
+
+    tiles[index1].classList.add("selected");
+
+    tiles[index2].classList.add("selected");
+
+    document.getElementById("message").textContent =
+        "💡 Tente trocar essas duas peças!";
+
+    setTimeout(() => {
+
+        tiles[index1]?.classList.remove("selected");
+        tiles[index2]?.classList.remove("selected");
+
+    }, 1200);
+
+}
+
+
+/* =========================================================
+   FIM DE JOGO
+========================================================= */
+
+function checkGameOver() {
+
+    if (!hasPossibleMove()) {
+
+        document.getElementById("finalScore").textContent =
+            score;
+
+        document.getElementById("endTitle").textContent =
+            "🧠 Fim de jogo!";
+
+        document.getElementById("endMessage").textContent =
+            "Você ficou sem movimentos possíveis.";
+
+        document.getElementById("overlay")
+            .classList.add("show");
+
+    }
+
+}
+
+
+/* =========================================================
+   UTILIDADE
+========================================================= */
+
+function sleep(ms) {
+
+    return new Promise(
+        resolve => setTimeout(resolve, ms)
+    );
+
+}
+
+
+/* =========================================================
+   COMEÇAR
+========================================================= */
+
+restartGame();
+
+</script>
+
+</body>
+</html>
